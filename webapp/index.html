@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bayesian Hangman</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d232b;--soft:#667080;--line:#dcd9d0;
+  --blue:#2457c5;--green:#1f8a55;--red:#c4402f;--amber:#d98a00;--pale:#c9d6f2}
+@media (prefers-color-scheme:dark){:root{--bg:#14171c;--card:#1e232a;--ink:#e8eaee;
+  --soft:#9aa4b2;--line:#333b46;--blue:#6d95f0;--green:#45bd80;--red:#ee7564;
+  --amber:#f0ac3a;--pale:#34466e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:20px 16px 48px}
+h1{margin:0;font-size:24px}h2{font-size:17px;margin:0}h3{font-size:13px;margin:16px 0 6px;color:var(--soft)}
+header{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.sub{color:var(--soft);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.tabs button{border-radius:20px}
+button,select,input{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 11px}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+button.main,.tabs button.on,.seg button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:12px}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--soft)}
+label.check{flex-direction:row;align-items:center;gap:5px;font-size:14px;color:var(--ink)}
+input[type=number]{width:90px}input[type=text]{width:140px}
+.hidden{display:none!important}
+#error{color:var(--red);min-height:20px;margin:4px 0}
+#busy{color:var(--amber)}
+.boards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:14px;margin-top:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.hearts{letter-spacing:2px;color:var(--red);font-size:18px}.hearts span{color:var(--line)}
+.word{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
+.tile{width:36px;height:44px;border-bottom:3px solid var(--ink);display:grid;place-items:center;font:700 26px ui-monospace,monospace;text-transform:uppercase}
+.tile.new{color:var(--green)}.tile.miss{color:var(--soft)}
+.banner{padding:8px 12px;border-radius:8px;font-weight:600;margin-bottom:8px}
+.banner.won{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.banner.lost{background:color-mix(in srgb,var(--red) 18%,transparent);color:var(--red)}
+.keys{display:grid;grid-template-columns:repeat(13,1fr);gap:4px}
+.keys button{padding:5px 0;text-transform:uppercase;font-weight:600}
+.keys button.hit{background:var(--green);border-color:var(--green);color:#fff;opacity:1}
+.keys button.bad{background:var(--red);border-color:var(--red);color:#fff;opacity:1}
+.keys button.next{outline:3px solid var(--amber)}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.stat b{display:block;font-size:21px}.stat span{font-size:12px;color:var(--soft)}
+.seg{display:flex;gap:4px;margin:12px 0 4px;flex-wrap:wrap}.seg button{font-size:12px;padding:4px 9px}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--soft);font-size:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:4px 7px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+.chips{display:flex;flex-wrap:wrap;gap:4px;max-height:96px;overflow:auto}
+.chips code{border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-size:12px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div><h1>Bayesian Hangman</h1>
+    <div class="sub">Watch the agents update their posterior over 4000 words and choose letters.</div></div>
+  <div class="tabs">
+    <button data-tab="watch" class="on">Watch agents</button>
+    <button data-tab="play">Play yourself</button>
+    <button data-tab="batch">Batch simulation</button>
+  </div>
+</header>
+
+<section class="card">
+  <div class="controls">
+    <label>Lives<select id="lives"></select></label>
+    <label class="m-watch">Agent A<select id="agentA"></select></label>
+    <label class="m-watch">Agent B<select id="agentB"></select></label>
+    <label class="m-play">Opponent<select id="opponent"></select></label>
+    <label class="m-watch m-play">Secret word<select id="source">
+      <option value="random">Random from vocabulary</option>
+      <option value="dev">Random development target</option>
+      <option value="typed">I will type it</option></select></label>
+    <label class="m-watch m-play" id="lengthBox">Length<select id="length"></select></label>
+    <label class="m-watch m-play" id="wordBox">Word<input type="text" id="word" list="wordList" autocomplete="off" value="area"><datalist id="wordList"></datalist></label>
+    <label class="m-batch">Games<input type="number" id="games" min="10" max="2000" value="300"></label>
+    <label class="m-batch">Seed<input type="number" id="seed" min="0" value="1"></label>
+    <label>Information weight λ<input type="number" id="lambda" min="0" max="10" step="0.05" value="0.05"></label>
+  </div>
+  <div class="controls m-batch" id="batchAgents"></div>
+  <div class="controls" style="margin-bottom:0">
+    <button class="main m-watch m-play" id="start">New game</button>
+    <button class="m-watch" id="step" disabled>Next guess</button>
+    <button class="m-watch" id="auto" disabled>Auto play</button>
+    <label class="m-watch">Speed<select id="speed"><option value="1600">Slow</option><option value="900" selected>Normal</option><option value="300">Fast</option></select></label>
+    <button class="main m-batch" id="run">Run simulation</button>
+    <label class="check m-play"><input type="checkbox" id="hints"> Show hints</label>
+    <span id="busy"></span>
+  </div>
+  <div id="error" role="alert"></div>
+  <div class="sub">Lives-aware uses p(c) + λ·(lives − 1)/5 · H(c); Constant bonus uses p(c) + λ·H(c). The report tunes λ = 0.05 for Lives-aware, which mostly breaks ties. Try λ = 1 to see it trade hit probability for information.</div>
+</section>
+
+<div class="boards" id="boards"></div>
+<section class="card hidden" id="trace" style="margin-top:14px"></section>
+<section id="batchOut"></section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const ABC = "abcdefghijklmnopqrstuvwxyz";
+const COLORS = ["var(--blue)","var(--amber)","var(--green)","var(--red)","var(--soft)","var(--pale)"];
+let info, tab = "watch", game = null, boards = [], timer = null, busy = false, metric = [null, null];
+let generation = 0;   // replies that belong to an abandoned screen are ignored
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const pct = x => (100*x).toFixed(1)+"%";
+const option = (v, t, sel) => `<option value="${v}"${sel?" selected":""}>${esc(t)}</option>`;
+
+async function api(path, body){
+  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : undefined);
+  const data = await r.json();
+  if(!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+async function request(path, body, done){
+  if(busy) return;
+  busy = true; const mine = generation; $("error").textContent = ""; controls();
+  const slow = setTimeout(() => $("busy").textContent = "Computing…", 400);
+  try { const data = await api(path, body); if(mine === generation) done(data); }
+  catch(e){ stopAuto(); $("error").textContent = e.message === "Failed to fetch" ? "Cannot reach the server. Is app.py still running?" : e.message; }
+  finally { clearTimeout(slow); busy = false; $("busy").textContent = ""; controls(); }
+}
+
+function controls(){
+  const live = boards.some(b => !b.done);
+  $("start").disabled = $("run").disabled = busy;
+  $("step").disabled = busy || !live || !!timer;
+  $("auto").disabled = !live;
+  $("auto").textContent = timer ? "Pause" : "Auto play";
+}
+
+function stopAuto(){ clearTimeout(timer); timer = null; controls(); }
+function tick(){
+  timer = setTimeout(async () => {
+    await request("/api/step", {game}, show);
+    if(timer && boards.some(b => !b.done)) tick(); else stopAuto();
+  }, +$("speed").value);
+}
+
+function setTab(name){
+  tab = name; generation++; stopAuto(); game = null; boards = [];
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  document.querySelectorAll(".m-watch,.m-play,.m-batch").forEach(e => e.classList.toggle("hidden", !e.classList.contains("m-"+name)));
+  $("boards").innerHTML = ""; $("batchOut").innerHTML = ""; $("trace").classList.add("hidden"); $("error").textContent = "";
+  sourceChanged(); controls();
+}
+function sourceChanged(){
+  const s = $("source").value, off = tab === "batch";
+  $("wordBox").classList.toggle("hidden", off || s !== "typed");
+  $("lengthBox").classList.toggle("hidden", off || s !== "random");
+}
+
+function newGame(){
+  stopAuto();
+  const agents = tab === "play" ? ["human", $("opponent").value] : [$("agentA").value, $("agentB").value];
+  request("/api/new", {
+    lives:+$("lives").value, agents: agents.filter(a => a !== "none"), lambda:+$("lambda").value,
+    source:$("source").value, length:+$("length").value, word:$("word").value
+  }, d => { metric = [null, null]; show(d); });
+}
+
+function show(d){ game = d.game; boards = d.boards; render(); }
+
+/* ---------- boards ---------- */
+function chart(b, i){
+  const a = b.analysis, hint = b.agent !== "human" || $("hints").checked;
+  if(b.done) return "";
+  if(!hint) return `<p class="sub">Turn on “Show hints” to see the posterior probabilities.</p>`;
+  const options = [["p","Hit probability p(c)"],["h","Information H(c), bits"]];
+  if(a.score) options.push(["score","Agent score"]);
+  let key = metric[i] || (b.agent === "info" ? "h" : a.score ? "score" : "p");
+  if(!a[key]) key = "p";
+  const rows = [...ABC].map((c, k) => ({c, v:a[key][k]})).filter(r => !b.guessed.includes(r.c))
+    .sort((x, y) => y.v - x.v);
+  const max = Math.max(...rows.map(r => r.v), 1e-9), W = 520, H = 160, step = W/26;
+  const bars = rows.map((r, j) => {
+    const h = Math.max(0, r.v/max*(H-34)), x = j*step;
+    const label = key === "h" || key === "score" ? r.v.toFixed(3) : pct(r.v);
+    return `<rect x="${x+2}" y="${H-18-h}" width="${step-4}" height="${h}" rx="2" fill="${r.c===a.next?"var(--amber)":"var(--blue)"}"><title>${r.c}: ${label}</title></rect>
+      <text x="${x+step/2}" y="${H-5}" text-anchor="middle">${r.c}</text>`;
+  }).join("");
+  const top = rows[0], topLabel = key === "h" || key === "score" ? top.v.toFixed(3) : pct(top.v);
+  let note = `${b.agent==="human"?"Greedy hint":"Next guess"}: <b>${a.next.toUpperCase()}</b>`;
+  const n = ABC.indexOf(a.next);
+  note += ` · p = ${pct(a.p[n])}, H = ${a.h[n].toFixed(3)} bits`;
+  if(b.agent === "lives" || b.agent === "hybrid") note += ` · score = ${a.scoreName}`;
+  // Letters with the same hit probability: where tie-breaking decides.
+  const tied = [...ABC].filter((c, k) => c !== a.next && !b.guessed.includes(c) && Math.abs(a.p[k] - a.p[n]) < 1e-12);
+  if(a.p[n] > 0 && tied.length) note += `<br>Same hit probability as ${a.next.toUpperCase()}: ${tied.map(c => `${c.toUpperCase()} (H ${a.h[ABC.indexOf(c)].toFixed(3)})`).join(", ")}`;
+  return `<div class="seg">${options.map(([k, t]) => `<button data-board="${i}" data-metric="${k}" class="${k===key?"on":""}">${t}</button>`).join("")}</div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Letter scores"><text x="2" y="10">max ${topLabel}</text>${bars}</svg>
+    <div class="sub">${note}</div>`;
+}
+
+function boardHTML(b, i){
+  const a = b.analysis, last = b.history[b.history.length-1], human = b.agent === "human";
+  const word = b.done ? b.secret : b.pattern;
+  const tiles = [...word].map((ch, j) => {
+    const cls = b.done && b.pattern[j] === "_" ? "miss" : last && last.letter === ch ? "new" : "";
+    return `<div class="tile ${cls}">${ch === "_" ? "" : ch}</div>`;
+  }).join("");
+  const keys = [...ABC].map(c => {
+    const g = b.guessed.includes(c), hit = g && b.history.some(h => h.letter === c && h.hit);
+    const next = !b.done && a.next === c && (!human || $("hints").checked);
+    return `<button data-letter="${c}" class="${g?(hit?"hit":"bad"):""} ${next?"next":""}" ${!human||g||b.done?"disabled":""}>${c}</button>`;
+  }).join("");
+  // Hide the opponent's pattern while the human is still playing.
+  const secretive = tab === "play" && !human && boards.some(x => x.agent === "human" && !x.done);
+  const head = `<div class="top"><h2>${esc(b.label)}</h2><div class="hearts" title="${b.lives} lives left">${"♥".repeat(b.lives)}<span>${"♥".repeat(b.maxLives-b.lives)}</span></div></div>`;
+  if(secretive) return `<div class="card">${head}<p>${b.done ? (b.won ? "Has solved the word." : "Has run out of lives.") : "Still guessing."} ${b.history.length} guess${b.history.length===1?"":"es"} so far. Details appear when your game ends.</p></div>`;
+  const banner = b.done ? `<div class="banner ${b.won?"won":"lost"}">${b.won?"Solved":"Out of lives"} — the word was “${esc(b.secret)}”</div>` : "";
+  const showPosterior = !human || $("hints").checked || b.done;
+  const history = b.history.length ? `<h3>Guesses</h3><div class="scroll"><table><tr><th>Step</th><th>Letter</th><th>p(hit)</th><th>Candidates before</th><th>Result</th><th>Lives</th></tr>${
+    b.history.map((h, j) => `<tr><td>${j+1}</td><td><b>${h.letter.toUpperCase()}</b></td><td>${showPosterior?pct(h.p):"–"}</td><td>${showPosterior?h.candidates:"–"}</td><td style="color:var(--${h.hit?"green":"red"})">${h.hit?"hit":"miss"}</td><td>${h.lives}</td></tr>`).join("")}</table></div>` : "";
+  const words = showPosterior ? `<h3>Candidate words ${a.candidates > a.words.length ? `(first ${a.words.length} of ${a.candidates})` : ""}</h3><div class="chips">${a.words.map(w => `<code>${w}</code>`).join("")}</div>` : "";
+  return `<div class="card">${head}<div class="word">${tiles}</div>${banner}<div class="keys">${keys}</div>
+    ${showPosterior ? `<div class="stats"><div class="stat"><b>${a.candidates}</b><span>candidate words</span></div><div class="stat"><b>${a.entropy.toFixed(2)}</b><span>entropy (bits)</span></div></div>` : ""}
+    ${chart(b, i)}${history}${words}</div>`;
+}
+
+function trace(){
+  const hidden = tab === "play" && boards.some(b => b.agent === "human" && !b.done) && !$("hints").checked;
+  $("trace").classList.toggle("hidden", !boards.length || hidden);
+  if(!boards.length || hidden) return;
+  const shown = boards.filter(b => !(tab === "play" && b.agent !== "human" && boards.some(x => x.agent === "human" && !x.done)));
+  const series = shown.map(b => [...b.history.map(h => h.entropy), b.analysis.entropy]);
+  const W = 900, H = 190, L = 34, n = Math.max(6, ...series.map(s => s.length-1)), top = Math.max(1, Math.ceil(series[0][0]));
+  const x = t => L + t*(W-L-12)/n, y = v => 10 + (1-v/top)*(H-36);
+  let grid = "";
+  for(let v = 0; v <= top; v += 2) grid += `<line x1="${L}" x2="${W-12}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+3}" text-anchor="end">${v}</text>`;
+  for(let t = 0; t <= n; t++) grid += `<text x="${x(t)}" y="${H-12}" text-anchor="middle">${t}</text>`;
+  const lines = series.map((s, i) => `<polyline fill="none" stroke="${COLORS[i]}" stroke-width="${i?2:3.5}" ${i?'stroke-dasharray="6 4"':""} points="${s.map((v, t) => x(t)+","+y(v)).join(" ")}"/>${s.map((v, t) => `<circle cx="${x(t)}" cy="${y(v)}" r="3.5" fill="${COLORS[i]}"><title>after ${t} guesses: ${v.toFixed(2)} bits</title></circle>`).join("")}`).join("");
+  $("trace").innerHTML = `<div class="top"><h2>Posterior entropy by guess</h2><div class="legend">${shown.map((b, i) => `<span><span class="dot" style="background:${COLORS[i]}"></span>${esc(b.label)}</span>`).join("")}</div></div>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entropy over guesses">${grid}${lines}</svg>`;
+}
+
+function render(){ $("boards").innerHTML = boards.map(boardHTML).join(""); trace(); controls(); }
+
+/* ---------- batch ---------- */
+function runBatch(){
+  const agents = [...document.querySelectorAll("#batchAgents input:checked")].map(e => e.value);
+  $("batchOut").innerHTML = "";
+  request("/api/batch", {lives:+$("lives").value, games:+$("games").value, seed:+$("seed").value, lambda:+$("lambda").value, agents}, showBatch);
+}
+function showBatch(d){
+  const R = d.results, W = 900;
+  const bars = R.map((r, i) => {
+    const p = r.wins/r.games, y = i*30+4;
+    return `<text x="150" y="${y+15}" text-anchor="end">${esc(r.label)}</text><rect x="160" y="${y}" width="${p*(W-240)}" height="22" rx="3" fill="${COLORS[i]}"/><text x="${167+p*(W-240)}" y="${y+15}">${pct(p)}</text>`;
+  }).join("");
+  const lengths = [...new Set(R.flatMap(r => Object.keys(r.byLength)))].sort((a, b) => a-b);
+  const maxLives = R[0].mistakes.length-1;
+  const rows = R.map(r => {
+    const p = r.wins/r.games, se = 1.96*Math.sqrt(p*(1-p)/r.games);
+    return `<tr><td>${esc(r.label)}</td><td>${r.wins} / ${r.games}</td><td>${pct(p)} ± ${pct(se)}</td><td>${r.meanMistakes.toFixed(2)}</td><td>${r.seconds}s</td></tr>`;
+  }).join("");
+  const table = (title, head, body) => `<section class="card" style="margin-top:14px"><h2>${title}</h2><div class="scroll"><table><tr>${head}</tr>${body}</table></div></section>`;
+  $("batchOut").innerHTML =
+    `<section class="card" style="margin-top:14px"><h2>Win rate</h2><svg viewBox="0 0 ${W} ${R.length*30+6}">${bars}</svg></section>` +
+    table("Summary", "<th>Agent</th><th>Wins</th><th>Win rate (95% interval)</th><th>Mean wrong guesses</th><th>Time</th>", rows) +
+    (d.paired.length ? table(`Same secrets, compared with ${esc(d.paired[0].base)}`, "<th>Agent</th><th>Won only by this agent</th><th>Won only by the reference</th>",
+      d.paired.map(p => `<tr><td>${esc(p.agent)}</td><td>${p.onlyAgent}</td><td>${p.onlyBase}</td></tr>`).join("")) : "") +
+    table("Win rate by word length", "<th>Agent</th>" + lengths.map(n => `<th>${n}</th>`).join(""),
+      R.map(r => `<tr><td>${esc(r.label)}</td>${lengths.map(n => `<td>${r.byLength[n] ? pct(r.byLength[n][0]/r.byLength[n][1]) : "–"}</td>`).join("")}</tr>`).join("")) +
+    table("Games by number of wrong guesses", "<th>Agent</th>" + Array.from({length:maxLives+1}, (_, i) => `<th>${i}</th>`).join(""),
+      R.map(r => `<tr><td>${esc(r.label)}</td>${r.mistakes.map(v => `<td>${v}</td>`).join("")}</tr>`).join("")) +
+    (d.lost.length ? `<section class="card" style="margin-top:14px"><h2>Words lost by ${esc(d.lostAgent)}</h2><p class="sub">Click a word to replay it in “Watch agents”.</p><div class="chips">${d.lost.map(w => `<button data-replay="${w}">${w}</button>`).join("")}</div></section>` : "");
+}
+
+/* ---------- events ---------- */
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if(!t) return;
+  if(t.dataset.tab) setTab(t.dataset.tab);
+  else if(t.dataset.metric){ metric[+t.dataset.board] = t.dataset.metric; render(); }
+  else if(t.dataset.letter) request("/api/step", {game, letter:t.dataset.letter}, show);
+  else if(t.dataset.replay){ const w = t.dataset.replay; setTab("watch"); $("source").value = "typed"; $("word").value = w; sourceChanged(); newGame(); }
+});
+document.addEventListener("keydown", e => {
+  if(tab !== "play" || e.ctrlKey || e.metaKey || e.altKey || e.target.matches("select, input:not([type=checkbox])")) return;
+  const c = e.key.toLowerCase(), me = boards.find(b => b.agent === "human");
+  if(me && !me.done && c.length === 1 && ABC.includes(c) && !me.guessed.includes(c)) request("/api/step", {game, letter:c}, show);
+});
+$("start").onclick = newGame;
+$("step").onclick = () => request("/api/step", {game}, show);
+$("auto").onclick = () => { if(timer) stopAuto(); else { tick(); controls(); } };
+$("run").onclick = runBatch;
+$("source").onchange = sourceChanged;
+$("hints").onchange = render;
+
+api("/api/info").then(d => {
+  info = d;
+  const list = Object.entries(d.agents);
+  $("lives").innerHTML = [1,2,3,4,5,6,7,8,9,10].map(n => option(n, n, n === 4)).join("");
+  $("agentA").innerHTML = list.map(([k, v]) => option(k, v, k === "greedy")).join("");
+  $("agentB").innerHTML = option("none", "None") + list.map(([k, v]) => option(k, v, k === "lives")).join("");
+  $("opponent").innerHTML = option("none", "None") + list.map(([k, v]) => option(k, v, k === "greedy")).join("");
+  $("length").innerHTML = option(0, "Any") + [4,5,6,7,8,9,10].map(n => option(n, n)).join("");
+  $("wordList").innerHTML = d.words.map(w => `<option value="${w}">`).join("");
+  $("batchAgents").innerHTML = list.map(([k, v]) => `<label class="check"><input type="checkbox" value="${k}" ${["greedy","lives","info"].includes(k)?"checked":""}> ${esc(v)}</label>`).join("");
+  setTab("watch");
+}).catch(() => $("error").textContent = "Cannot reach the server. Start it with: python app.py");
+</script>
+</body>
+</html>

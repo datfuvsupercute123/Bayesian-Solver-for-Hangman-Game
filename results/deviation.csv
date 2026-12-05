@@ -1,0 +1,31 @@
+budget,policy,lives_left,share
+4,information gain,1,0.16426625145971194
+4,information gain,2,0.12195121951219512
+4,information gain,3,0.1533561979421852
+4,information gain,4,0.08832140533506831
+4,lives-aware,1,0.0
+4,lives-aware,2,0.0
+4,lives-aware,3,0.0
+4,lives-aware,4,0.0
+4,"lives-aware, lambda=1",1,0.0
+4,"lives-aware, lambda=1",2,0.018563005022930772
+4,"lives-aware, lambda=1",3,0.05035537887001566
+4,"lives-aware, lambda=1",4,0.06425346662366978
+6,information gain,1,0.15141955835962145
+6,information gain,2,0.15884194053208137
+6,information gain,3,0.16426625145971194
+6,information gain,4,0.12195121951219512
+6,information gain,5,0.1533561979421852
+6,information gain,6,0.08832140533506831
+6,lives-aware,1,0.0
+6,lives-aware,2,0.0
+6,lives-aware,3,0.0
+6,lives-aware,4,0.0
+6,lives-aware,5,0.0
+6,lives-aware,6,0.0
+6,"lives-aware, lambda=1",1,0.0
+6,"lives-aware, lambda=1",2,0.02086677367576244
+6,"lives-aware, lambda=1",3,0.0368442130556668
+6,"lives-aware, lambda=1",4,0.03943661971830986
+6,"lives-aware, lambda=1",5,0.11103039108850951
+6,"lives-aware, lambda=1",6,0.06920527124262268

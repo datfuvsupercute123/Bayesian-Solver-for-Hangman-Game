@@ -1,0 +1,61 @@
+subset,lives,policy_a,policy_b,only_a,only_b,difference,ci_low,ci_high
+test,2,information gain,greedy,125,129,-0.002,-0.017,0.0135
+test,2,lives-aware,greedy,13,10,0.0015,-0.003,0.006
+test,2,constant bonus,greedy,96,83,0.0065,-0.0065,0.0195
+test,2,entropy tie-break,greedy,38,27,0.0055,-0.0025,0.0135
+test,2,lives-aware,entropy tie-break,18,26,-0.004,-0.0105,0.0025
+test,2,lives-aware,constant bonus,74,84,-0.005,-0.017,0.007
+test,3,information gain,greedy,124,121,0.0015,-0.0135,0.017
+test,3,lives-aware,greedy,12,14,-0.001,-0.006,0.004
+test,3,constant bonus,greedy,39,37,0.001,-0.0075,0.0095
+test,3,entropy tie-break,greedy,32,32,0.0,-0.008,0.008
+test,3,lives-aware,entropy tie-break,18,20,-0.001,-0.007,0.005
+test,3,lives-aware,constant bonus,23,27,-0.002,-0.009,0.005
+test,4,information gain,greedy,79,86,-0.0035,-0.016,0.009
+test,4,lives-aware,greedy,20,19,0.0005,-0.0055,0.0065
+test,4,constant bonus,greedy,30,27,0.0015,-0.006,0.009
+test,4,entropy tie-break,greedy,30,27,0.0015,-0.006,0.009
+test,4,lives-aware,entropy tie-break,9,11,-0.001,-0.0055,0.0035
+test,4,lives-aware,constant bonus,9,11,-0.001,-0.0055,0.0035
+test,6,information gain,greedy,28,34,-0.003,-0.011,0.0045
+test,6,lives-aware,greedy,12,9,0.0015,-0.003,0.006
+test,6,constant bonus,greedy,17,11,0.003,-0.002,0.008012499999999818
+test,6,entropy tie-break,greedy,15,10,0.0025,-0.0025,0.0075
+test,6,lives-aware,entropy tie-break,1,3,-0.001,-0.003,0.001
+test,6,lives-aware,constant bonus,3,6,-0.0015,-0.0045,0.0015
+test,8,information gain,greedy,4,15,-0.0055,-0.01,-0.0015
+test,8,lives-aware,greedy,1,1,0.0,-0.0015,0.0015
+test,8,constant bonus,greedy,1,1,0.0,-0.0015,0.0015
+test,8,entropy tie-break,greedy,1,1,0.0,-0.0015,0.0015
+test,8,lives-aware,entropy tie-break,0,0,0.0,0.0,0.0
+test,8,lives-aware,constant bonus,0,0,0.0,0.0,0.0
+dev,2,information gain,greedy,6,3,0.03,-0.03,0.09
+dev,2,lives-aware,greedy,0,0,0.0,0.0,0.0
+dev,2,constant bonus,greedy,4,3,0.01,-0.04,0.06
+dev,2,entropy tie-break,greedy,2,0,0.02,0.0,0.05
+dev,2,lives-aware,entropy tie-break,0,2,-0.02,-0.05,0.0
+dev,2,lives-aware,constant bonus,3,4,-0.01,-0.06,0.04
+dev,3,information gain,greedy,3,3,0.0,-0.05,0.05
+dev,3,lives-aware,greedy,0,0,0.0,0.0,0.0
+dev,3,constant bonus,greedy,2,0,0.02,0.0,0.05
+dev,3,entropy tie-break,greedy,2,0,0.02,0.0,0.05
+dev,3,lives-aware,entropy tie-break,0,2,-0.02,-0.05,0.0
+dev,3,lives-aware,constant bonus,0,2,-0.02,-0.05,0.0
+dev,4,information gain,greedy,1,4,-0.03,-0.08,0.01
+dev,4,lives-aware,greedy,0,1,-0.01,-0.03,0.0
+dev,4,constant bonus,greedy,0,1,-0.01,-0.03,0.0
+dev,4,entropy tie-break,greedy,0,1,-0.01,-0.03,0.0
+dev,4,lives-aware,entropy tie-break,0,0,0.0,0.0,0.0
+dev,4,lives-aware,constant bonus,0,0,0.0,0.0,0.0
+dev,6,information gain,greedy,1,2,-0.01,-0.05,0.02
+dev,6,lives-aware,greedy,0,0,0.0,0.0,0.0
+dev,6,constant bonus,greedy,0,0,0.0,0.0,0.0
+dev,6,entropy tie-break,greedy,0,0,0.0,0.0,0.0
+dev,6,lives-aware,entropy tie-break,0,0,0.0,0.0,0.0
+dev,6,lives-aware,constant bonus,0,0,0.0,0.0,0.0
+dev,8,information gain,greedy,0,0,0.0,0.0,0.0
+dev,8,lives-aware,greedy,0,0,0.0,0.0,0.0
+dev,8,constant bonus,greedy,0,0,0.0,0.0,0.0
+dev,8,entropy tie-break,greedy,0,0,0.0,0.0,0.0
+dev,8,lives-aware,entropy tie-break,0,0,0.0,0.0,0.0
+dev,8,lives-aware,constant bonus,0,0,0.0,0.0,0.0
