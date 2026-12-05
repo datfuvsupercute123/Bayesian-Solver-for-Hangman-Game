@@ -55,6 +55,7 @@ are alphabetical.
 | choice of lambda | `tuning.csv` |
 | win rate, wrong guesses, paired intervals | `comparison.csv`, `paired.csv`, `paired_wrong.csv`, `fig_results.pdf` |
 | word length and difficulty | `by_length.csv`, `neighbours.csv` |
+| standard errors| `standard_errors.csv` |
 | behaviour and examples | `entropy.csv`, `deviation.csv`, `openings.csv`, `summary.txt`, `fig_behaviour.pdf` |
 | word prior sensitivity | `prior.csv` |
 
